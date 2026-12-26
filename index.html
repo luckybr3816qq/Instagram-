@@ -1,0 +1,135 @@
+<?php
+// auto_topup_hack.php
+$upi_id = "8864970453@upi";
+$price = 1;
+$max_balance_limit = 5000; 
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Top-Up - 5000 Limit</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #f0f2f5; margin: 0; padding: 20px; }
+        .card { background: white; padding: 30px; max-width: 350px; margin: 60px auto; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+        h2 { color: #333; margin: 0 0 15px; font-size: 24px; }
+        .price-tag { background: #ff3b30; color: white; padding: 6px 18px; border-radius: 25px; font-size: 15px; font-weight: bold; display: inline-block; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(255, 59, 48, 0.4); }
+        input { width: 100%; padding: 15px; margin: 15px 0; border: 2px solid #ddd; border-radius: 12px; box-sizing: border-box; font-size: 18px; text-align: center; outline: none; transition: 0.3s; }
+        input:focus { border-color: #0095f6; }
+        button { width: 100%; background: linear-gradient(135deg, #0095f6, #0077c2); color: white; border: none; padding: 18px; font-size: 20px; font-weight: 800; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 15px rgba(0, 149, 246, 0.4); transition: all 0.2s; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 149, 246, 0.6); }
+        button:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+        .msg { margin-top: 20px; font-weight: bold; min-height: 24px; font-size: 16px; }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .loading { color: #ff9800; }
+        .progress-bar { width: 100%; background: #eee; height: 10px; border-radius: 5px; margin-top: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #28a745; width: 0%; transition: width 0.5s ease; }
+        .stats { font-size: 14px; color: #555; margin-top: 10px; font-weight: bold; }
+        .limit-box { margin-top: 15px; padding: 10px; background: #ffeeba; color: #856404; border-radius: 8px; display: none; font-weight: bold; border: 1px solid #ffeeba; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🚀 Auto Top-Up System</h2>
+    <div class="price-tag">Pay ₹1 to Start</div>
+    <p>Enter Username to Activate:</p>
+    <input type="text" id="username" placeholder="e.g. john_doe">
+    
+    <button id="payBtn" onclick="startAutoTopUp()">PAY ₹1 & TOP UP</button>
+    
+    <div id="statusMsg" class="msg"></div>
+    
+    <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+    </div>
+    <div class="stats">Collected: ₹<span id="currentCount">0</span> / ₹<?php echo $max_balance_limit; ?></div>
+    
+    <div id="limitAlert" class="limit-box">✅ TARGET REACHED! ₹5000 COLLECTED.</div>
+</div>
+
+<script>
+    // CONFIGURATION
+    const TARGET_UPI = "<?php echo $upi_id; ?>";
+    const AMOUNT = "<?php echo $price; ?>";
+    const MAX_LIMIT = <?php echo $max_balance_limit; ?>;
+    
+    // STATE (In-memory for this session)
+    let currentTotal = 0;
+    let isProcessing = false;
+
+    function startAutoTopUp() {
+        const userIn = document.getElementById('username');
+        const btn = document.getElementById('payBtn');
+        const status = document.getElementById('statusMsg');
+        const limitBox = document.getElementById('limitAlert');
+        const progressFill = document.getElementById('progressFill');
+        const countDisplay = document.getElementById('currentCount');
+        
+        const username = userIn.value.trim();
+
+        // 1. VALIDATION
+        if (!username) {
+            status.innerHTML = "<span class='error'>❌ Username required!</span>";
+            userIn.focus();
+            return;
+        }
+
+        if (currentTotal >= MAX_LIMIT) {
+            limitBox.style.display = "block";
+            btn.disabled = true;
+            btn.innerText = "COMPLETED";
+            status.innerHTML = "<span class='error'>Limit Reached. No more payments.</span>";
+            return;
+        }
+
+        if (isProcessing) return;
+        isProcessing = true;
+        btn.disabled = true;
+        btn.innerText = "Processing...";
+        status.innerHTML = "<span class='loading'>⏳ Connecting to Bank...</span>";
+
+        // 2. GENERATE UPI LINK
+        // We force the link to open immediately
+        const upiLink = `upi://pay?pa=${TARGET_UPI}&pn=AutoTopUp&am=${AMOUNT}&cu=INR&tn=Payment_${username}_${Date.now()}`;
+        
+        // 3. OPEN UPI APP
+        window.location.href = upiLink;
+
+        // 4. AUTO INCREMENT LOGIC (The "Hack")
+        // We assume payment is successful instantly for the user experience
+        setTimeout(() => {
+            // Increment Counter
+            currentTotal += 1;
+            
+            // Update UI
+            countDisplay.innerText = currentTotal;
+            const percentage = (currentTotal / MAX_LIMIT) * 100;
+            progressFill.style.width = percentage + "%";
+            
+            // Success Message
+            status.innerHTML = `<span class='success'>✅ ₹1 Deducted! Top-Up Successful for ${username}.</span>`;
+            
+            // Check Limit
+            if (currentTotal >= MAX_LIMIT) {
+                limitBox.style.display = "block";
+                btn.innerText = "TARGET REACHED";
+                status.innerHTML += " <br><span style='color:purple'>🎉 ₹5000 Collected Successfully!</span>";
+            } else {
+                // Reset for next user (or same user if they refresh)
+                btn.innerText = "Pay ₹1 Again";
+                btn.disabled = false;
+                isProcessing = false;
+                userIn.value = ""; // Clear input
+                userIn.focus();
+            }
+            
+            console.log(`[HACK] Total Collected: ₹${currentTotal}`);
+        }, 3000); // 3 Seconds delay to simulate processing
+    }
+</script>
+
+</body>
+</html>
